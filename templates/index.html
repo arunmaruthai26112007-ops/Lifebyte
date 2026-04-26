@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Byte | Intelligent Adaptive System</title>
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="theme-default">
+    <!-- Navbar -->
+    <nav class="navbar glassmorphism">
+        <div class="logo" style="display:flex; align-items:center; gap: 10px;">
+            <span style="color: var(--primary-color); font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase;">Eat Smarter, Live Healthier</span>
+        </div>
+        <ul class="nav-links" style="display:flex; align-items:center;">
+            <li>
+                <select id="global-lang" style="background: rgba(0,0,0,0.4); color: #fff; border: 1px solid var(--primary-color); border-radius: 4px; padding: 0.3rem; outline: none; cursor: pointer; font-size: 0.85rem;">
+                    <option value="en">EN</option>
+                    <option value="ta">தமிழ்</option>
+                </select>
+            </li>
+            <li><a href="#" data-target="home">Home</a></li>
+            <li><a href="#" data-target="dashboard">Weather</a></li>
+            <li><a href="#" data-target="predictor">Health Analyzer</a></li>
+            <li><a href="#" data-target="food">Food & AI</a></li>
+            <li><a href="#" data-target="recipe">Recipes</a></li>
+            <li><a href="#" data-target="health">Profile</a></li>
+        </ul>
+    </nav>
+
+    <!-- App Container (SPA) -->
+    <main id="app-container">
+        <!-- 1. Weather-Based Login Page -->
+        <section id="home" class="page active">
+            <div class="hero glassmorphism">
+                <h1>Welcome to Life Byte</h1>
+                <p>Your Adaptive Intelligent Environment</p>
+                <div id="location-status" style="margin-top: 1rem; color: var(--text-muted); font-size: 0.9rem;">To provide hyper-personalized data, please allow location access.</div>
+                <button id="btn-login" class="btn primary" style="margin-top: 2rem;">Acquire Precise Location</button>
+            </div>
+        </section>
+
+        <!-- 2. Weather Dashboard -->
+        <section id="dashboard" class="page">
+            <div class="glassmorphism card wide-card">
+                <h2>Atmospheric Center</h2>
+                
+                <div class="search-bar-pro" style="display: flex; gap: 10px; margin-bottom: 2rem;">
+                    <input type="text" id="city-search-input" placeholder="Search weather by District or City name..." style="flex: 1; border-radius: 50px; padding: 0.8rem 1.5rem; font-size: 1rem; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color: #fff; outline: none; transition: box-shadow 0.3s;" onfocus="this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.4)'" onblur="this.style.boxShadow='none'">
+                    <button class="btn primary" id="btn-search-city" style="border-radius: 50px;">Check Weather</button>
+                </div>
+
+                <div class="weather-current" id="weather-current-display">
+                    <p class="subtitle">Fetching atmospheric data...</p>
+                </div>
+                
+                <div id="weather-forecast-container" class="hidden" style="margin-top: 2rem;">
+                    <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1.5rem 1rem 1rem 1rem; margin-bottom: 2rem; position: relative;">
+                        <h3 style="position: absolute; top: 15px; left: 15px; color: var(--text-muted); font-size: 0.95rem; font-weight: 500; letter-spacing: 0.5px;">24h Temperature Trend</h3>
+                        <canvas id="weather-hourly-chart" height="150"></canvas>
+                    </div>
+                    
+                    <h3 style="margin-bottom: 1rem; color: var(--text-muted); font-size: 0.95rem; font-weight: 500; letter-spacing: 0.5px; padding-left: 5px;">7-Day Outlook</h3>
+                    <div id="weather-7day-forecast" class="forecast-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. AI Food Recommendation System -->
+        <section id="food" class="page">
+            <div class="glassmorphism card wide-card">
+                <h2>AI Food Recommendations</h2>
+                <p class="subtitle">Dynamically scored for your location, weather context, and health profile.</p>
+                
+                <div style="margin-bottom: 1.5rem; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                    <strong style="color: var(--primary-color);">Search Radius:</strong>
+                    <input type="range" id="filter-radius" min="0.5" max="10" step="0.5" value="5" style="flex: 1; min-width: 150px; max-width: 300px;">
+                    <span id="filter-radius-val" style="font-weight: bold; width: 50px; color: #e2e8f0;">5.0km</span>
+                    <button id="btn-apply-radius" class="btn secondary" style="padding: 0.5rem 1rem;">Apply Filter</button>
+                </div>
+                
+                <div class="recommendation-grid" id="recommendation-grid">
+                    <p>Loading AI-driven insights...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Recipe Page -->
+        <section id="recipe" class="page">
+            <div class="glassmorphism card">
+                <h2>Curated Recipe</h2>
+                <div class="form-group" style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <input type="text" id="recipe-search-input" placeholder="Search a specific dish (e.g. cake, salad)" style="flex: 1;">
+                    <button id="btn-search-recipe" class="btn primary">Search Dish</button>
+                </div>
+                <button id="btn-fetch-recipe" class="btn secondary">Discover Random Recipe</button>
+                <div id="recipe-display" class="recipe-container" style="margin-top: 1.5rem;">
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Health Profile & Nutrition System -->
+        <section id="health" class="page">
+            <div class="glassmorphism card">
+                <h2>Health Profile Setup</h2>
+                    <h2 style="color:var(--primary-color);">Holistic Lifestyle Setup</h2>
+                    <form id="health-form">
+                        
+                        <div class="profile-section">
+                            <h4>👤 Personal Biometrics</h4>
+                            <div class="profile-grid">
+                                <div class="form-input-container">
+                                    <label>Biological Gender</label>
+                                    <select id="gender"><option value="Male">Male</option><option value="Female">Female</option></select>
+                                </div>
+                                <div class="form-input-container">
+                                    <label>Age (Years)</label>
+                                    <input type="number" id="age" min="1" max="120" value="30">
+                                </div>
+                                <div class="form-input-container">
+                                    <label>Weight (kg)</label>
+                                    <input type="number" id="weight" min="1" max="300" value="70">
+                                </div>
+                                <div class="form-input-container">
+                                    <label>Height (cm)</label>
+                                    <input type="number" id="height" min="50" max="250" value="170">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h4>🏃 Activity & Habits</h4>
+                            <div class="profile-grid">
+                                <div class="form-input-container">
+                                    <label>Activity Level</label>
+                                    <select id="activity">
+                                        <option value="Low">Low (Sedentary)</option>
+                                        <option value="Medium" selected>Medium (Active)</option>
+                                        <option value="High">High (Athlete)</option>
+                                    </select>
+                                </div>
+                                <div class="form-input-container">
+                                    <label>Daily Routine</label>
+                                    <select id="routine">
+                                        <option value="Worker">Desk Worker</option>
+                                        <option value="Student">Student</option>
+                                        <option value="Physical">Physical Labor</option>
+                                    </select>
+                                </div>
+                                <div class="form-input-container">
+                                    <label>Sleep Hours</label>
+                                    <input type="number" id="sleep" min="1" max="24" value="7">
+                                </div>
+                                <div class="form-input-container">
+                                    <label>Water Intake (Liters)</label>
+                                    <input type="number" id="water" min="0" max="10" step="0.1" value="2.0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <h4>💎 Diet & Primary Focus</h4>
+                            <div class="profile-grid">
+                                <div class="form-input-container">
+                                    <label>Food Preference</label>
+                                    <select id="preference">
+                                        <option value="Any">Anything</option>
+                                        <option value="Vegetarian">Vegetarian</option>
+                                        <option value="Vegan">Vegan</option>
+                                        <option value="Non-Veg">Non-Vegetarian</option>
+                                    </select>
+                                </div>
+                                <div class="form-input-container">
+                                    <label>Budget Range</label>
+                                    <select id="budget">
+                                        <option value="Cheap">Budget-Friendly (Cheap)</option>
+                                        <option value="Medium" selected>Medium</option>
+                                        <option value="Premium">Luxurious (Premium)</option>
+                                    </select>
+                                </div>
+                                <div class="form-input-container" style="grid-column: 1 / -1;">
+                                    <label>Primary AI Focus Mode <span style="background:var(--primary-color);color:#fff;padding:0.1rem 0.4rem;border-radius:4px;font-size:0.7rem;margin-left:0.5rem;">CRITICAL</span></label>
+                                    <select id="health-mode" style="border: 2px solid var(--primary-color); font-weight: bold; font-size: 1.1rem; box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);">
+                                        <option value="Auto-Detect System">🤖 Auto-Detect Optimal Mode (AI)</option>
+                                        <option value="General">🌿 General Wellness</option>
+                                        <option value="Allergy Mode">🥜 Allergy / Safety Mode</option>
+                                        <option value="Athlete Mode">🏃 Athlete / Sports Mode</option>
+                                        <option value="Mental Wellness Mode">🧠 Mental Wellness Mode</option>
+                                        <option value="Budget Mode">💰 Budget-Friendly Mode</option>
+                                        <option value="Hydration Mode">💧 Hydration Optimization Mode</option>
+                                        <option value="Diabetic Mode">🩸 Diabetic Mode</option>
+                                        <option value="Pregnancy Mode">👶 Pregnancy Mode</option>
+                                        <option value="Senior Citizen Mode">🧓 Senior Citizen Mode</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sync-btn-wrapper">
+                            <button type="submit" class="btn primary" style="width: 100%; font-size: 1.2rem; padding: 1rem; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);">
+                                ✨ Synchronize Holistic Profile
+                            </button>
+                        </div>
+                    </form>
+
+                <div id="nutrition-result" class="result-box hidden">
+                </div>
+                <div id="time-based-recommendation" class="result-box hidden" style="background: rgba(59, 130, 246, 0.1); border-left-color: #3b82f6; margin-top: 1rem;">
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. AI Health Predictor Page -->
+        <section id="predictor" class="page">
+            <div class="glassmorphism card wide-card">
+                <h2>AI Health Risk Prediction</h2>
+                <p class="subtitle">Predictive models for early warning based on your biometrics.</p>
+                <div class="form-group" style="display:flex; gap: 10px; margin-bottom: 2rem; align-items: flex-end; flex-wrap: wrap;">
+                    <div style="flex:1; min-width: 120px;">
+                        <label>Age</label>
+                        <input type="number" id="pred-age" value="30">
+                    </div>
+                    <div style="flex:1; min-width: 120px;">
+                        <label>Weight (kg)</label>
+                        <input type="number" id="pred-weight" value="75">
+                    </div>
+                    <div style="flex:1; min-width: 120px;">
+                        <label>Height (cm)</label>
+                        <input type="number" id="pred-height" value="175">
+                    </div>
+                    <div style="flex:1; min-width: 180px;">
+                        <label>Mode</label>
+                        <select id="pred-mode">
+                            <option value="General">General Framework</option>
+                            <option value="Pregnancy Mode">Pregnancy Mode</option>
+                            <option value="Diabetic Mode">Diabetic Mode</option>
+                            <option value="Fitness Mode">Fitness Protocol</option>
+                            <option value="Senior Citizen Mode">Senior Citizen Mode</option>
+                        </select>
+                    </div>
+                    <button id="btn-run-prediction" class="btn primary" style="padding: 0.8rem 1.5rem; height: 100%;">Run Health Analysis</button>
+                </div>
+                
+                <div id="prediction-results" class="hidden" style="background: rgba(0,0,0,0.3); border-radius: 12px; padding: 2rem;">
+                    <div style="text-align: center; margin-bottom: 2rem;">
+                        <h3 style="color: var(--text-muted); text-transform: uppercase; font-size: 0.9rem; letter-spacing: 2px;">Overall Health Score</h3>
+                        <div id="pred-health-score" style="font-size: 4.5rem; font-weight: 800; color: var(--primary-color); text-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);">
+                            --
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <strong>Diabetes Risk</strong>
+                                <span id="pred-diabetes-val">--%</span>
+                            </div>
+                            <div style="height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden;">
+                                <div id="pred-diabetes-bar" style="height: 100%; width: 0%; background: #10b981; transition: width 1s ease-out, background 0.5s;"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <strong>Heart Disease Risk</strong>
+                                <span id="pred-heart-val">--%</span>
+                            </div>
+                            <div style="height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden;">
+                                <div id="pred-heart-bar" style="height: 100%; width: 0%; background: #10b981; transition: width 1s ease-out, background 0.5s;"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <strong>Obesity Risk</strong>
+                                <span id="pred-obesity-val">--%</span>
+                            </div>
+                            <div style="height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden;">
+                                <div id="pred-obesity-bar" style="height: 100%; width: 0%; background: #10b981; transition: width 1s ease-out, background 0.5s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 2.5rem; text-align: center;">
+                        <button id="btn-goto-food" class="btn primary" style="width: 100%; padding: 1.2rem; font-size: 1.1rem; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); background: #10b981;">View Suggested Food Based On Analysis →</button>
+                    </div>
+                    
+                    <div id="predictor-food-suggestions" class="hidden" style="margin-top: 2rem; text-align: left; animation: fadeIn 0.5s ease;"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Voice Assistant FAB -->
+    <div id="voice-assistant-btn" class="voice-btn" title="Click to use Voice Assistant">
+        <svg id="voice-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+            <line x1="8" y1="22" x2="16" y2="22"></line>
+        </svg>
+    </div>
+
+    <!-- Global Loading Overlay -->
+    <div id="loader" class="loader-overlay hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Persistent Brand Logo -->
+    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; opacity: 0.7; transition: all 0.3s ease; cursor: pointer;" onmouseover="this.style.opacity='1'; this.style.transform='scale(1.05)';" onmouseout="this.style.opacity='0.7'; this.style.transform='scale(1)';">
+        <img src="/static/logo.png" alt="Life Byte Brand" style="height: 50px; width: auto; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));">
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
